@@ -176,7 +176,7 @@ func run(cmd *cobra.Command, args []string) error {
 	// Handle --version flag
 	if showVersion {
 		version := map[string]string{
-			"md-over-here": "1.0.0",
+			"md-over-here": "1.0.1",
 		}
 		data, err := toon.Marshal(version)
 		if err != nil {

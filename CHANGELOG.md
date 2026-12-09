@@ -2,6 +2,17 @@
 
 All notable changes to md-over-here will be documented in this file.
 
+<!-- RELEASE:START 1.0.1 -->
+## [1.0.1] - 2026-12-09
+
+### Changed
+
+- macOS release binaries are Developer ID signed and notarized (identifier `xyz.actitud.md-over-here`), so Gatekeeper opens downloads with no right-click override.
+- Release assets are zip archives now: a `md-over-here-macos-universal.zip` (the Apple-notary-submitted artifact), versioned per-arch darwin and linux zips, and unversioned Homebrew-facing zips. The Homebrew formula moved to the new suffix.
+- Releases build on the dev machine: `just release-darwin` cross-builds, signs, and notarizes. The dispatch-only workflow stays as a fallback and packages the same zip layout.
+
+<!-- RELEASE:END 1.0.1 -->
+
 <!-- RELEASE:START 1.0.0 -->
 ## [1.0.0] - 2026-04-17
 
