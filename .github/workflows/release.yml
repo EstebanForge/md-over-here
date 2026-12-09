@@ -83,24 +83,13 @@ jobs:
       - name: Run linter
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.11.4
+          version: v2.15.0
           args: --timeout=5m
 
       - name: Build release artifacts
-        env:
-          VERSION: ${{ env.VERSION }}
         run: |
-          make VERSION="${VERSION}" release
+          make cross-compile
           ls -la dist/
-
-      - name: Optional release signing and notarization
-        env:
-          RELEASE_SIGN: ${{ vars.RELEASE_SIGN }}
-          RELEASE_NOTARIZE: ${{ vars.RELEASE_NOTARIZE }}
-          SIGN_IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
-        run: |
-          make release-sign
-          make notarize-release
 
       - name: Create macOS Universal Binary
         run: |
@@ -118,7 +107,7 @@ jobs:
 
           llvm-lipo -create -output dist/md-over-here dist/md-over-here-darwin-amd64 dist/md-over-here-darwin-arm64
           file dist/md-over-here
-          tar -czf dist/md-over-here-macos-universal.tar.gz -C dist md-over-here
+          zip -q -X dist/md-over-here-macos-universal.zip -j dist/md-over-here
           rm dist/md-over-here
 
       - name: Prepare Linux Artifacts
@@ -126,8 +115,8 @@ jobs:
           mkdir -p dist/linux-amd64 dist/linux-arm64
           cp dist/md-over-here-linux-amd64 dist/linux-amd64/md-over-here
           cp dist/md-over-here-linux-arm64 dist/linux-arm64/md-over-here
-          tar -czf dist/md-over-here-linux-amd64.tar.gz -C dist/linux-amd64 md-over-here
-          tar -czf dist/md-over-here-linux-arm64.tar.gz -C dist/linux-arm64 md-over-here
+          zip -q -X dist/md-over-here-linux-amd64.zip -j dist/linux-amd64/md-over-here
+          zip -q -X dist/md-over-here-linux-arm64.zip -j dist/linux-arm64/md-over-here
           rm -rf dist/linux-amd64 dist/linux-arm64
 
       - name: Generate checksums
@@ -136,13 +125,13 @@ jobs:
         run: |
           cd dist
           sha256sum \
-            "md-over-here-darwin-arm64-${VERSION}.tar.gz" \
-            "md-over-here-darwin-amd64-${VERSION}.tar.gz" \
-            "md-over-here-linux-amd64-${VERSION}.tar.gz" \
-            "md-over-here-linux-arm64-${VERSION}.tar.gz" \
-            "md-over-here-macos-universal.tar.gz" \
-            "md-over-here-linux-amd64.tar.gz" \
-            "md-over-here-linux-arm64.tar.gz" \
+            "md-over-here-darwin-arm64-${VERSION}.zip" \
+            "md-over-here-darwin-amd64-${VERSION}.zip" \
+            "md-over-here-linux-amd64-${VERSION}.zip" \
+            "md-over-here-linux-arm64-${VERSION}.zip" \
+            "md-over-here-macos-universal.zip" \
+            "md-over-here-linux-amd64.zip" \
+            "md-over-here-linux-arm64.zip" \
             > checksums.txt
 
       - name: Verify release outputs
@@ -151,13 +140,13 @@ jobs:
         run: |
           set -e
           expected_files=(
-            "dist/md-over-here-darwin-arm64-${VERSION}.tar.gz"
-            "dist/md-over-here-darwin-amd64-${VERSION}.tar.gz"
-            "dist/md-over-here-linux-amd64-${VERSION}.tar.gz"
-            "dist/md-over-here-linux-arm64-${VERSION}.tar.gz"
-            "dist/md-over-here-macos-universal.tar.gz"
-            "dist/md-over-here-linux-amd64.tar.gz"
-            "dist/md-over-here-linux-arm64.tar.gz"
+            "dist/md-over-here-darwin-arm64-${VERSION}.zip"
+            "dist/md-over-here-darwin-amd64-${VERSION}.zip"
+            "dist/md-over-here-linux-amd64-${VERSION}.zip"
+            "dist/md-over-here-linux-arm64-${VERSION}.zip"
+            "dist/md-over-here-macos-universal.zip"
+            "dist/md-over-here-linux-amd64.zip"
+            "dist/md-over-here-linux-arm64.zip"
             "dist/checksums.txt"
           )
 
@@ -210,13 +199,13 @@ jobs:
           draft: false
           prerelease: ${{ steps.resolve_version.outputs.is_prerelease == 'true' }}
           files: |
-            dist/md-over-here-darwin-arm64-${{ env.VERSION }}.tar.gz
-            dist/md-over-here-darwin-amd64-${{ env.VERSION }}.tar.gz
-            dist/md-over-here-linux-amd64-${{ env.VERSION }}.tar.gz
-            dist/md-over-here-linux-arm64-${{ env.VERSION }}.tar.gz
-            dist/md-over-here-macos-universal.tar.gz
-            dist/md-over-here-linux-amd64.tar.gz
-            dist/md-over-here-linux-arm64.tar.gz
+            dist/md-over-here-darwin-arm64-${{ env.VERSION }}.zip
+            dist/md-over-here-darwin-amd64-${{ env.VERSION }}.zip
+            dist/md-over-here-linux-amd64-${{ env.VERSION }}.zip
+            dist/md-over-here-linux-arm64-${{ env.VERSION }}.zip
+            dist/md-over-here-macos-universal.zip
+            dist/md-over-here-linux-amd64.zip
+            dist/md-over-here-linux-arm64.zip
             dist/checksums.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -250,6 +239,7 @@ jobs:
               inputs: {
                 formula: 'md-over-here',
                 tag: '${{ needs.release.outputs.version }}',
-                repository: '${{ github.repository }}'
+                repository: '${{ github.repository }}',
+                ext: 'zip'
               }
             })
