@@ -29,6 +29,28 @@ type Cache struct {
 	ttl time.Duration
 }
 
+// evictExpired deletes .json cache entries whose mtime is older than
+// ttl. Get() already treats those as misses, so removal only reclaims
+// space that would otherwise sit forever. Best effort: a file that
+// cannot be removed waits for the next sweep.
+func evictExpired(dir string, ttl time.Duration) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	cutoff := time.Now().Add(-ttl)
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || !info.ModTime().Before(cutoff) {
+			continue
+		}
+		_ = os.Remove(filepath.Join(dir, e.Name()))
+	}
+}
+
 // NewCache creates a new cache instance
 func NewCache(cacheDir string, ttl time.Duration) (*Cache, error) {
 	if cacheDir == "" {
@@ -47,6 +69,7 @@ func NewCache(cacheDir string, ttl time.Duration) (*Cache, error) {
 	if err := os.MkdirAll(cacheDir, 0755); err != nil {
 		return nil, fmt.Errorf("creating cache directory: %w", err)
 	}
+	evictExpired(cacheDir, ttl)
 
 	return &Cache{
 		dir: cacheDir,

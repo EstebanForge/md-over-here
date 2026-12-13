@@ -217,3 +217,46 @@ func TestCacheURLNormalization(t *testing.T) {
 		t.Error("Retrieved wrong cache entry")
 	}
 }
+
+func TestNewCacheEvictsExpiredFiles(t *testing.T) {
+	tempDir := t.TempDir()
+
+	staleJSON := filepath.Join(tempDir, "staleentry.json")
+	if err := os.WriteFile(staleJSON, []byte(`{"url":"https://stale.example"}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+	stale := time.Now().Add(-48 * time.Hour)
+	if err := os.Chtimes(staleJSON, stale, stale); err != nil {
+		t.Fatal(err)
+	}
+
+	freshJSON := filepath.Join(tempDir, "freshentry.json")
+	if err := os.WriteFile(freshJSON, []byte(`{"url":"https://fresh.example"}`), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	// Non-cache files and directories must survive the sweep.
+	oddFile := filepath.Join(tempDir, "notes.txt")
+	if err := os.WriteFile(oddFile, []byte("keep"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	subdir := filepath.Join(tempDir, "nested")
+	if err := os.Mkdir(subdir, 0755); err != nil {
+		t.Fatal(err)
+	}
+
+	cache, err := NewCache(tempDir, 24*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = cache
+
+	if _, err := os.Stat(staleJSON); !os.IsNotExist(err) {
+		t.Fatalf("stale cache entry survived eviction: %v", err)
+	}
+	for _, keep := range []string{freshJSON, oddFile, subdir} {
+		if _, err := os.Stat(keep); err != nil {
+			t.Fatalf("expected survivor missing: %s: %v", keep, err)
+		}
+	}
+}
