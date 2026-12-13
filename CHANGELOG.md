@@ -2,11 +2,14 @@
 
 All notable changes to md-over-here will be documented in this file.
 
-## [Unreleased]
+<!-- RELEASE:START 1.0.2 -->
+## [1.0.2] - 2026-12-13
 
 ### Fixed
 
 - The fetch cache evicts expired entries now: on startup, `.json` entries older than the 24h TTL are deleted instead of sitting forever (one file per distinct URL was accumulating indefinitely). Non-cache files and directories in the cache folder are never touched.
+
+<!-- RELEASE:END 1.0.2 -->
 
 <!-- RELEASE:START 1.0.1 -->
 ## [1.0.1] - 2026-12-09
